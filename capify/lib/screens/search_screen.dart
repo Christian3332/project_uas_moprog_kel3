@@ -84,12 +84,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
     pencarian.simpanKeRiwayat(kataKunciController.text);
     Lagu laguDipilih = semuaHasil[indexDipilih];
-    Lagu? laguDiPemutar = audio.laguSekarang;
 
-    bool isLaguYangSamaSudahAktif =
-        laguDiPemutar != null &&
-        kunciUnikLagu(laguDiPemutar) == kunciUnikLagu(laguDipilih);
-    if (isLaguYangSamaSudahAktif) {
+    if (audio.isLaguSamaDenganSekarang(laguDipilih)) {
       if (!audio.isLaguSedangDiputar && !audio.isSedangMemuat) audio.putar();
       PlayerScreen.bukaLayarPenuh(context);
       return;

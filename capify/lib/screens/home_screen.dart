@@ -159,11 +159,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AudioProvider audio = context.read<AudioProvider>();
     if (!audio.mintaIzinPemutaran()) return;
 
-    StatusPemutarBeranda statusSekarang = StatusPemutarBeranda.dariPemutar(
-      audio,
-    );
-    if (statusSekarang.isLaguIniAktif(antrian[indexLagu])) {
-      if (!statusSekarang.isAdaYangBerjalan) audio.putar();
+    if (audio.isLaguSamaDenganSekarang(antrian[indexLagu])) {
+      if (!audio.isLaguSedangDiputar && !audio.isSedangMemuat) audio.putar();
       PlayerScreen.bukaLayarPenuh(context);
       return;
     }
@@ -180,7 +177,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     AudioProvider audio = context.read<AudioProvider>();
     if (!audio.mintaIzinPemutaran()) return;
 
-    if (StatusPemutarBeranda.dariPemutar(audio).isLaguIniAktif(laguLanjutan)) {
+    if (audio.isLaguSamaDenganSekarang(laguLanjutan)) {
       audio.togglePutarJeda();
       return;
     }
