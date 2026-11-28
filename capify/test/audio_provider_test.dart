@@ -104,6 +104,31 @@ void main() {
       expect(audioAsli.isLaguSedangDiputar, isFalse);
     });
 
+    test('Lagu berjudul sama dari sumber lain memuat audio barunya', () async {
+      PemutarAudioPalsu pemutarCepat = PemutarAudioPalsu(
+        lamaMemuat: Duration.zero,
+      );
+      AudioProvider audioCepat = AudioProvider(pemutarAudio: pemutarCepat);
+      audioCepat.mulaiAntrian(laguTes, isLangsungDiputar: false);
+      await audioCepat.putar();
+
+      const Lagu laguDariServer = Lagu(
+        judul: 'Lagu A',
+        penyanyi: 'Penyanyi A',
+        urlCover: '',
+        durasi: Duration(minutes: 3),
+        urlAudio: 'https://contoh.capify.id/lagu-a.m4a',
+      );
+      audioCepat.mulaiAntrian([laguDariServer]);
+      await tungguStreamTerkirim();
+
+      expect(
+        pemutarCepat.urlTerakhirDimuat,
+        'https://contoh.capify.id/lagu-a.m4a',
+      );
+      audioCepat.dispose();
+    });
+
     test('Geser seekbar diteruskan ke pemutar audio', () async {
       await audioAsli.putar();
       audioAsli.geserKe(const Duration(seconds: 42));
