@@ -23,13 +23,6 @@ List<Lagu> kumpulkanSemuaLaguDummy() {
   return semuaLagu;
 }
 
-List<Lagu> ambilLaguDariAlbum(Album album) {
-  String penyanyiAlbum = album.penyanyi.toLowerCase();
-  return kumpulkanSemuaLaguDummy()
-      .where((lagu) => lagu.penyanyi.toLowerCase() == penyanyiAlbum)
-      .toList();
-}
-
 Album? cariAlbumDariLagu(Lagu lagu) {
   String penyanyiLagu = lagu.penyanyi.toLowerCase();
   String judulLagu = lagu.judul.toLowerCase();
