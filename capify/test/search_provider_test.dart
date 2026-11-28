@@ -1,8 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:capify/data/katalog_pencarian_dummy.dart';
 import 'package:capify/models/hasil_pencarian.dart';
-import 'package:capify/models/lagu.dart';
 import 'package:capify/providers/search_provider.dart';
 import 'package:capify/services/search_service.dart';
 
@@ -183,15 +181,6 @@ void main() {
       expect(pencarian.isKolomCariKosong, isTrue);
       expect(pencarian.hasilPencarian, isEmpty);
     });
-  });
-
-  test('Data dummy digabung tanpa lagu dobel', () {
-    List<Lagu> semuaLagu = kumpulkanSemuaLaguDummy();
-    Set<String> tandaUnik = semuaLagu
-        .map((lagu) => '${lagu.judul}|${lagu.penyanyi}'.toLowerCase())
-        .toSet();
-
-    expect(semuaLagu.length, tandaUnik.length);
   });
 
   group('Hasil pencarian kosong', () {

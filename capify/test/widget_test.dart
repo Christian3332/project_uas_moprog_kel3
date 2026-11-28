@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import 'package:capify/data/lagu_dummy.dart';
 import 'package:capify/models/lagu.dart';
 import 'package:capify/models/mode_ulang.dart';
 import 'package:capify/providers/audio_provider.dart';
@@ -17,6 +16,27 @@ import 'package:capify/widgets/kontrol_player.dart';
 import 'package:capify/widgets/mini_player.dart';
 
 import 'pemutar_audio_palsu.dart';
+
+const List<Lagu> laguUntukTes = [
+  Lagu(
+    judul: 'One Call Away',
+    penyanyi: 'Charlie Puth',
+    urlCover: '',
+    durasi: Duration(minutes: 3, seconds: 14),
+  ),
+  Lagu(
+    judul: 'Starboy',
+    penyanyi: 'The Weeknd',
+    urlCover: '',
+    durasi: Duration(minutes: 3, seconds: 50),
+  ),
+  Lagu(
+    judul: 'Ditto',
+    penyanyi: 'NewJeans',
+    urlCover: '',
+    durasi: Duration(minutes: 3, seconds: 5),
+  ),
+];
 
 Widget bungkusDenganAudio(AudioProvider audio, Widget halaman) {
   return MultiProvider(
@@ -70,7 +90,7 @@ void main() {
     tester,
   ) async {
     AudioProvider audio = AudioProvider(pemutarAudio: PemutarAudioPalsu())
-      ..mulaiAntrian(daftarLaguDummy, isLangsungDiputar: false);
+      ..mulaiAntrian(laguUntukTes, isLangsungDiputar: false);
 
     await tester.pumpWidget(
       bungkusDenganAudio(audio, const HalamanUtamaScreen()),
@@ -167,7 +187,7 @@ void main() {
   ) async {
     PemutarAudioPalsu pemutarPalsu = PemutarAudioPalsu(isHarusGagal: true);
     AudioProvider audio = AudioProvider(pemutarAudio: pemutarPalsu)
-      ..mulaiAntrian(daftarLaguDummy, isLangsungDiputar: false);
+      ..mulaiAntrian(laguUntukTes, isLangsungDiputar: false);
 
     await tester.pumpWidget(bungkusDenganAudio(audio, const PlayerScreen()));
 
@@ -241,7 +261,7 @@ void main() {
 
     setUp(() {
       audio = AudioProvider(pemutarAudio: PemutarAudioPalsu())
-        ..mulaiAntrian(daftarLaguDummy, isLangsungDiputar: false);
+        ..mulaiAntrian(laguUntukTes, isLangsungDiputar: false);
     });
 
     testWidgets('Halaman detail dari tab tidak menutupi mini player', (
