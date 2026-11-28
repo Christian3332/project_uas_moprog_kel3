@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'config/supabase_config.dart';
-import 'data/lagu_dummy.dart';
 import 'providers/audio_provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/home_provider.dart';
@@ -34,9 +33,7 @@ Future<void> main() async {
           ),
         ),
         ChangeNotifierProvider(
-          create: (context) => AudioProvider()
-            ..mulaiAntrian(daftarLaguDummy, isLangsungDiputar: false)
-            ..siapkanSesiAudio(),
+          create: (context) => AudioProvider()..siapkanSesiAudio(),
         ),
         ChangeNotifierProvider(
           create: (context) => HomeProvider(
