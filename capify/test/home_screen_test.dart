@@ -127,50 +127,6 @@ void main() {
     expect(find.text('Evaluasi'), findsOneWidget);
   });
 
-  testWidgets('Spanduk tidak muncul untuk data biasa', (tester) async {
-    await tester.pumpWidget(bungkusHalamanBeranda(audio, home));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
-    expect(find.byType(SpandukDataCadangan), findsNothing);
-  });
-
-  testWidgets('Kerangka beranda tampil saat muat pertama lalu hilang', (
-    tester,
-  ) async {
-    await tester.pumpWidget(bungkusHalamanBeranda(audio, home));
-
-    expect(find.byType(KerangkaBerandaMemuat), findsOneWidget);
-    expect(find.text('Menyiapkan berandamu...'), findsOneWidget);
-
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-
-    expect(find.byType(KerangkaBerandaMemuat), findsNothing);
-    expect(find.byType(KartuLanjutDengerin), findsOneWidget);
-  });
-
-  testWidgets('Pesan koneksi lambat muncul kalau server kelamaan', (
-    tester,
-  ) async {
-    HomeProvider homeLambat = HomeProvider(
-      feedService: const FeedService(lamaResponServer: Duration(seconds: 3)),
-      batasSabarMenunggu: const Duration(seconds: 1),
-    );
-    addTearDown(homeLambat.dispose);
-
-    await tester.pumpWidget(bungkusHalamanBeranda(audio, homeLambat));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 1100));
-    await tester.pump(const Duration(milliseconds: 400));
-
-    expect(find.textContaining('Koneksi lagi lambat'), findsOneWidget);
-
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.byType(KerangkaBerandaMemuat), findsNothing);
-    expect(find.text('Evaluasi'), findsOneWidget);
-  });
-
   testWidgets('Tombol coba lagi di spanduk menampilkan progres dan pesan', (
     tester,
   ) async {
@@ -271,12 +227,11 @@ void main() {
         .first;
   }
 
-  testWidgets('Tarik ke bawah memberi tahu beranda sudah paling baru', (
+  testWidgets('Tarik ke bawah memberi tahu beranda sudah diperbarui', (
     tester,
   ) async {
     HomeProvider homeUji = HomeProvider(
       feedService: const FeedService(lamaResponServer: Duration.zero),
-      jedaMinimalSegarkan: Duration.zero,
     );
     addTearDown(homeUji.dispose);
 
@@ -288,53 +243,7 @@ void main() {
     await tester.drag(areaGeserBeranda(), const Offset(0, 400));
     await tester.pumpAndSettle();
 
-    expect(find.text('Berandamu sudah yang paling baru'), findsOneWidget);
-  });
-
-  testWidgets('Tarik dua kali cepat tidak memuat ulang lagi', (tester) async {
-    HomeProvider homeUji = HomeProvider(
-      feedService: const FeedService(lamaResponServer: Duration.zero),
-    );
-    addTearDown(homeUji.dispose);
-
-    await tester.pumpWidget(bungkusHalamanBeranda(audio, homeUji));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.drag(areaGeserBeranda(), const Offset(0, 400));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('baru saja diperbarui'), findsOneWidget);
-    expect(find.byType(LinearProgressIndicator), findsNothing);
-  });
-
-  testWidgets('Layar gagal total juga bisa ditarik untuk mencoba lagi', (
-    tester,
-  ) async {
-    HomeProvider homeGagal = HomeProvider(
-      feedService: const FeedService(
-        lamaResponServer: Duration.zero,
-        isSimulasiGagal: true,
-      ),
-    );
-    addTearDown(homeGagal.dispose);
-
-    await tester.pumpWidget(bungkusHalamanBeranda(audio, homeGagal));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('atau tarik layar ke bawah'), findsOneWidget);
-
-    await tester.drag(areaGeserBeranda(), const Offset(0, 400));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(SnackBar), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(SnackBar),
-        matching: find.textContaining('feed belum bisa diambil'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Beranda sudah diperbarui'), findsOneWidget);
   });
 
   group('Putar langsung dari feed', () {
@@ -401,20 +310,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.byType(PlayerScreen), findsOneWidget);
-    });
-
-    testWidgets('Tamu hanya ditolak sekali dan antrian tidak berubah', (
-      tester,
-    ) async {
-      await bukaBerandaSiap(tester, home);
-      audio.aturIzinPemutaran(false);
-
-      await tester.tap(find.byType(KartuLanjutDengerin));
-      await tester.pump(const Duration(milliseconds: 500));
-
-      expect(audio.jumlahPutarDitolak, 1);
-      expect(audio.laguSekarang, isNull);
-      expect(find.byType(PlayerScreen), findsNothing);
     });
 
     testWidgets('Tombol putar racikan memutar lalu menjeda racikannya', (

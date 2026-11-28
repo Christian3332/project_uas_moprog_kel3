@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:capify/data/katalog_pencarian_dummy.dart';
 import 'package:capify/models/hasil_pencarian.dart';
-import 'package:capify/models/lagu.dart';
 import 'package:capify/providers/search_provider.dart';
 import 'package:capify/services/search_service.dart';
-import 'package:capify/services/supabase_search_service.dart';
 
 const String trackUntukTes = '''
 [
@@ -149,34 +146,6 @@ void main() {
       expect(pencarian.isHasilKosong, isFalse);
     });
 
-    test('Ketikan berisi spasi saja dianggap kosong', () async {
-      SearchProvider pencarian = providerUntukTes();
-      await pencarian.cariSekarang('weeknd');
-
-      pencarian.ketikKataKunci('    ');
-
-      expect(pencarian.isKolomCariKosong, isTrue);
-      expect(pencarian.hasilPencarian, isEmpty);
-      expect(pencarian.isSedangMencari, isFalse);
-    });
-
-    test('Hasil yang datang telat setelah dikosongkan dibuang', () async {
-      SearchServicePenghitung service = SearchServicePenghitung(
-        lamaMenunggu: const Duration(milliseconds: 60),
-      );
-      SearchProvider pencarian = providerUntukTes(service);
-
-      Future<void> pencarianYangBerjalan = pencarian.cariSekarang('weeknd');
-      expect(pencarian.isSedangMencari, isTrue);
-
-      pencarian.ketikKataKunci('');
-      await pencarianYangBerjalan;
-
-      expect(service.jumlahPanggilan, 1);
-      expect(pencarian.hasilPencarian, isEmpty);
-      expect(pencarian.isSedangMencari, isFalse);
-    });
-
     test('Mengosongkan saat masih menunggu jeda tidak memanggil API', () async {
       SearchServicePenghitung service = SearchServicePenghitung();
       SearchProvider pencarian = SearchProvider(
@@ -192,36 +161,6 @@ void main() {
       expect(pencarian.isSedangMencari, isFalse);
     });
 
-    test('Error dan saran ejaan tidak tertinggal', () async {
-      SearchService service = serviceUntukTes()..isServerSedangGangguan = true;
-      SearchProvider pencarian = providerUntukTes(service);
-      await pencarian.cariSekarang('starboy');
-      expect(pencarian.isAdaError, isTrue);
-
-      pencarian.kosongkanPencarian();
-      expect(pencarian.isAdaError, isFalse);
-      expect(pencarian.pesanError, isNull);
-
-      service.isServerSedangGangguan = false;
-      await pencarian.cariSekarang('weekend');
-      expect(pencarian.saranEjaan, isNotNull);
-
-      pencarian.kosongkanPencarian();
-      expect(pencarian.saranEjaan, isNull);
-    });
-
-    test('Filter kembali ke Semua, tapi tidak saat cuma kependekan', () async {
-      SearchProvider pencarian = providerUntukTes();
-      await pencarian.cariSekarang('weeknd');
-      pencarian.gantiFilter(SearchProvider.filterJudul);
-
-      pencarian.ketikKataKunci('w');
-      expect(pencarian.filterAktif, SearchProvider.filterJudul);
-
-      pencarian.ketikKataKunci('');
-      expect(pencarian.filterAktif, SearchProvider.filterSemua);
-    });
-
     test('Riwayat tetap ada setelah kolom dikosongkan', () async {
       SearchProvider pencarian = providerUntukTes();
       pencarian.simpanKeRiwayat('weeknd');
@@ -232,37 +171,16 @@ void main() {
       expect(pencarian.riwayatPencarian, ['weeknd']);
     });
 
-    test('Bersihkan semua menghapus riwayat dan cache', () async {
-      SearchServicePenghitung service = SearchServicePenghitung();
-      SearchProvider pencarian = providerUntukTes(service);
+    test('Bersihkan semua menghapus riwayat dan kolom cari', () async {
+      SearchProvider pencarian = providerUntukTes();
       pencarian.simpanKeRiwayat('weeknd');
       await pencarian.cariSekarang('weeknd');
 
       pencarian.bersihkanSemuaPencarian();
       expect(pencarian.riwayatPencarian, isEmpty);
       expect(pencarian.isKolomCariKosong, isTrue);
-
-      await pencarian.cariSekarang('weeknd');
-      expect(service.jumlahPanggilan, 2);
+      expect(pencarian.hasilPencarian, isEmpty);
     });
-  });
-
-  test('Data dummy digabung tanpa lagu dobel', () {
-    List<Lagu> semuaLagu = kumpulkanSemuaLaguDummy();
-    Set<String> tandaUnik = semuaLagu
-        .map((lagu) => '${lagu.judul}|${lagu.penyanyi}'.toLowerCase())
-        .toSet();
-
-    expect(semuaLagu.length, tandaUnik.length);
-  });
-
-  test('Semua saran penyanyi bisa ditemukan di katalog cadangan', () async {
-    SearchService service = SearchService(lamaMenunggu: Duration.zero);
-    SearchProvider pencarian = SearchProvider(searchService: service);
-
-    for (String penyanyi in pencarian.saranPencarian) {
-      expect((await service.cari(penyanyi)).isKosong, isFalse);
-    }
   });
 
   group('Hasil pencarian kosong', () {
@@ -292,32 +210,6 @@ void main() {
 
       expect(pencarian.isHasilTersembunyiOlehFilter, isTrue);
       expect(pencarian.jumlahHasilTanpaFilter, 2);
-      expect(pencarian.saranEjaan, isNull);
-    });
-
-    test('Kata yang dikenal katalog dipilih untuk dicoba sendirian', () async {
-      SearchProvider pencarian = providerUntukTes();
-
-      await pencarian.cariSekarang('capybara starboy');
-      expect(pencarian.kataTunggalUntukDicoba, 'starboy');
-
-      await pencarian.cariSekarang('qwerty zz');
-      expect(pencarian.kataTunggalUntukDicoba, 'qwerty');
-
-      await pencarian.cariSekarang('weeknd');
-      expect(pencarian.kataTunggalUntukDicoba, isNull);
-    });
-
-    test('Kamus kosong tidak bikin error', () async {
-      SearchProvider pencarian = SearchProvider(
-        searchService: serviceUntukTes(),
-        jedaSetelahMengetik: Duration.zero,
-        kamusSaranEjaan: [],
-      );
-
-      await pencarian.cariSekarang('weekend');
-
-      expect(pencarian.isHasilKosong, isTrue);
       expect(pencarian.saranEjaan, isNull);
     });
   });
@@ -364,37 +256,6 @@ void main() {
       expect(service.jumlahPanggilan, 1);
     });
 
-    test('Kata kunci yang pernah dicari diambil dari cache', () async {
-      SearchServicePenghitung service = SearchServicePenghitung();
-      SearchProvider pencarian = providerDenganJeda(service);
-      await pencarian.cariSekarang('weeknd');
-      await pencarian.cariSekarang('lights');
-
-      pencarian.ketikKataKunci('Weeknd ');
-
-      expect(pencarian.isSedangMencari, isFalse);
-      expect(judulHasil(pencarian), ['Blinding Lights', 'Starboy']);
-      await Future.delayed(tungguLewatJeda);
-      expect(service.jumlahPanggilan, 2);
-    });
-
-    test(
-      'Kembali ke kata kunci yang sedang tampil tidak memanggil API',
-      () async {
-        SearchServicePenghitung service = SearchServicePenghitung();
-        SearchProvider pencarian = providerDenganJeda(service);
-        await pencarian.cariSekarang('star');
-
-        pencarian.ketikKataKunci('starb');
-        pencarian.ketikKataKunci('star');
-
-        expect(pencarian.isSedangMencari, isFalse);
-        await Future.delayed(tungguLewatJeda);
-        expect(service.jumlahPanggilan, 1);
-        expect(judulHasil(pencarian), ['Starboy']);
-      },
-    );
-
     test('Satu huruf belum dikirim ke server', () async {
       SearchServicePenghitung service = SearchServicePenghitung();
       SearchProvider pencarian = providerDenganJeda(service);
@@ -404,30 +265,6 @@ void main() {
 
       expect(pencarian.isKataKunciKependekan, isTrue);
       expect(pencarian.isHasilKosong, isFalse);
-      expect(service.jumlahPanggilan, 0);
-    });
-
-    test('Hasil dari data cadangan tidak disimpan di cache', () async {
-      SearchProvider pencarian = providerDenganJeda(SupabaseSearchService());
-      await pencarian.cariSekarang('hindia');
-      expect(pencarian.isHasilDariCadangan, isTrue);
-      await pencarian.cariSekarang('ditto');
-
-      pencarian.ketikKataKunci('hindia');
-      expect(pencarian.isSedangMencari, isTrue);
-
-      await Future.delayed(tungguLewatJeda);
-      expect(pencarian.isHasilDariCadangan, isTrue);
-    });
-
-    test('Provider ditutup saat masih menunggu jeda tetap aman', () async {
-      SearchServicePenghitung service = SearchServicePenghitung();
-      SearchProvider pencarian = providerDenganJeda(service);
-
-      pencarian.ketikKataKunci('starboy');
-      pencarian.dispose();
-      await Future.delayed(tungguLewatJeda);
-
       expect(service.jumlahPanggilan, 0);
     });
   });

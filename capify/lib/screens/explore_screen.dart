@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/kategori_dummy.dart';
-import '../data/lagu_per_kategori_dummy.dart';
 import '../models/kategori_musik.dart';
+import '../models/lagu.dart';
+import '../providers/home_provider.dart';
 import '../utils/warna_capify.dart';
 import '../widgets/sampul_kategori.dart';
 import 'detail_kategori_screen.dart';
@@ -17,15 +19,10 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   static const String jenisSemua = 'Semua';
 
-  bool isKategoriSedangDimuat = true;
-  bool isFilterSedangDiproses = false;
   bool isHanyaYangAdaLagu = false;
   String jenisDipilih = jenisSemua;
-  int urutanPermintaanFilter = 0;
 
   List<KategoriMusik> semuaKategori = [];
-  List<KategoriMusik> kategoriTampil = [];
-  Map<String, String?> urlSampulPerKategori = {};
   final Set<String> sampulYangSudahDisiapkan = {};
 
   List<String> get daftarJenis {
@@ -39,56 +36,51 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return jenisDipilih != jenisSemua || isHanyaYangAdaLagu;
   }
 
-  @override
-  void initState() {
-    super.initState();
-    muatDaftarKategori();
-  }
-
-  int jumlahLaguDi(KategoriMusik kategori) {
-    return laguPerKategoriDummy[kategori.nama]?.length ?? 0;
-  }
-
-  List<KategoriMusik> saringKategori() {
+  List<KategoriMusik> kategoriTampil(HomeProvider beranda) {
     return semuaKategori.where((kategori) {
       bool jenisnyaCocok =
           jenisDipilih == jenisSemua || kategori.jenis == jenisDipilih;
       bool syaratLaguTerpenuhi =
-          !isHanyaYangAdaLagu || jumlahLaguDi(kategori) > 0;
+          !isHanyaYangAdaLagu || beranda.laguDiGenre(kategori.nama).isNotEmpty;
       return jenisnyaCocok && syaratLaguTerpenuhi;
     }).toList();
   }
 
-  Future<void> muatDaftarKategori() async {
-    urutanPermintaanFilter++;
-    setState(() {
-      isKategoriSedangDimuat = true;
-      isFilterSedangDiproses = false;
-    });
+  @override
+  void initState() {
+    super.initState();
+    isiDaftarKategori();
+  }
 
-    await Future.delayed(const Duration(milliseconds: 800));
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    siapkanSampulLebihAwal();
+  }
+
+  void isiDaftarKategori() {
+    semuaKategori = List.of(daftarKategoriDummy);
+    if (!daftarJenis.contains(jenisDipilih)) {
+      jenisDipilih = jenisSemua;
+    }
+  }
+
+  Future<void> muatUlangKategori() async {
+    await context.read<HomeProvider>().muatIsiBeranda(isPaksaMuatUlang: true);
     if (!mounted) return;
 
-    setState(() {
-      semuaKategori = List.of(daftarKategoriDummy);
-      urlSampulPerKategori = {
-        for (KategoriMusik kategori in semuaKategori)
-          kategori.nama: ambilUrlSampulKategori(kategori.nama),
-      };
-      if (!daftarJenis.contains(jenisDipilih)) {
-        jenisDipilih = jenisSemua;
-      }
-      kategoriTampil = saringKategori();
-      isKategoriSedangDimuat = false;
-    });
-
+    setState(isiDaftarKategori);
     siapkanSampulLebihAwal();
   }
 
   void siapkanSampulLebihAwal() {
     double rasioPikselLayar = MediaQuery.devicePixelRatioOf(context);
+    HomeProvider beranda = context.read<HomeProvider>();
 
-    for (String? urlSampul in urlSampulPerKategori.values) {
+    for (KategoriMusik kategori in semuaKategori) {
+      String? urlSampul = ambilUrlSampulKategori(
+        beranda.laguDiGenre(kategori.nama),
+      );
       if (urlSampul == null) continue;
       if (!sampulYangSudahDisiapkan.add(urlSampul)) continue;
 
@@ -102,27 +94,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  Future<void> terapkanFilter({
-    String? jenisBaru,
-    bool? hanyaYangAdaLaguBaru,
-  }) async {
-    if (isKategoriSedangDimuat) return;
-
-    urutanPermintaanFilter++;
-    int permintaanIniKe = urutanPermintaanFilter;
-
+  void terapkanFilter({String? jenisBaru, bool? hanyaYangAdaLaguBaru}) {
     setState(() {
       jenisDipilih = jenisBaru ?? jenisDipilih;
       isHanyaYangAdaLagu = hanyaYangAdaLaguBaru ?? isHanyaYangAdaLagu;
-      isFilterSedangDiproses = true;
-    });
-
-    await Future.delayed(const Duration(milliseconds: 350));
-    if (!mounted || permintaanIniKe != urutanPermintaanFilter) return;
-
-    setState(() {
-      kategoriTampil = saringKategori();
-      isFilterSedangDiproses = false;
     });
   }
 
@@ -260,12 +235,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget bangunIsiHalaman() {
-    if (isKategoriSedangDimuat || isFilterSedangDiproses) {
-      return const Center(
-        child: CircularProgressIndicator(color: WarnaCapify.krem),
-      );
-    }
+  Widget bangunIsiHalaman(HomeProvider beranda) {
+    List<KategoriMusik> daftarTampil = kategoriTampil(beranda);
 
     if (semuaKategori.isEmpty) {
       return tampilanKosong(
@@ -275,7 +246,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       );
     }
 
-    if (kategoriTampil.isEmpty) {
+    if (daftarTampil.isEmpty) {
       return tampilanKosong(
         ikon: Icons.filter_alt_off_outlined,
         pesan: pesanSaatKosong(),
@@ -288,7 +259,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return GridView.builder(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-      itemCount: kategoriTampil.length,
+      itemCount: daftarTampil.length,
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 220,
         mainAxisSpacing: 14,
@@ -296,12 +267,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
         childAspectRatio: 1.6,
       ),
       itemBuilder: (context, urutan) {
-        KategoriMusik kategoriIni = kategoriTampil[urutan];
+        KategoriMusik kategoriIni = daftarTampil[urutan];
+        List<Lagu> laguDiKategori = beranda.laguDiGenre(kategoriIni.nama);
         return KartuKategori(
           key: ValueKey(kategoriIni.nama),
           kategori: kategoriIni,
-          jumlahLagu: jumlahLaguDi(kategoriIni),
-          urlSampul: urlSampulPerKategori[kategoriIni.nama],
+          jumlahLagu: laguDiKategori.length,
+          urlSampul: ambilUrlSampulKategori(laguDiKategori),
           onDitekan: () => bukaKategori(kategoriIni),
         );
       },
@@ -310,8 +282,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    bool isBarisFilterTampil =
-        !isKategoriSedangDimuat && semuaKategori.isNotEmpty;
+    HomeProvider beranda = context.watch<HomeProvider>();
 
     return Scaffold(
       appBar: AppBar(
@@ -327,7 +298,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ),
         actions: [
-          if (isFilterSedangDipakai && !isKategoriSedangDimuat)
+          if (isFilterSedangDipakai)
             TextButton(
               onPressed: resetSemuaFilter,
               child: const Text(
@@ -342,7 +313,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (isBarisFilterTampil) barisFilter(),
+            if (semuaKategori.isNotEmpty) barisFilter(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
               child: Text(
@@ -358,8 +329,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               child: RefreshIndicator(
                 color: WarnaCapify.coklatGelap,
                 backgroundColor: WarnaCapify.krem,
-                onRefresh: muatDaftarKategori,
-                child: bangunIsiHalaman(),
+                onRefresh: muatUlangKategori,
+                child: bangunIsiHalaman(beranda),
               ),
             ),
           ],
