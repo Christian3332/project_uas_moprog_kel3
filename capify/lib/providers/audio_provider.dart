@@ -44,6 +44,7 @@ class AudioProvider extends ChangeNotifier {
 
   Lagu? _laguYangSudahDimuat;
   int _nomorPermintaanMuat = 0;
+  Future<void> _prosesMuatBerjalan = Future<void>.value();
   bool _isSudahDibuang = false;
   bool _isPemutaranDiizinkan = true;
   int _jumlahPutarDitolak = 0;
@@ -237,12 +238,29 @@ class AudioProvider extends ChangeNotifier {
     _kabariPendengar();
   }
 
-  Future<void> _muatLaguSekarang({required bool isLangsungDiputar}) async {
-    Lagu? lagu = laguSekarang;
-    if (lagu == null) return;
-
+  Future<void> _muatLaguSekarang({required bool isLangsungDiputar}) {
+    // just_audio tidak menjamin setUrl lama berhenti saat setUrl baru datang.
+    // Antrikan pergantian sumber agar request lama tidak menimpa lagu terbaru.
     _nomorPermintaanMuat++;
     int nomorPermintaanIni = _nomorPermintaanMuat;
+    Future<void> prosesSebelumnya = _prosesMuatBerjalan;
+    Future<void> prosesIni = prosesSebelumnya
+        .catchError((Object _) {})
+        .then((_) => _muatLaguSekarangBerurutan(
+              nomorPermintaanIni,
+              isLangsungDiputar: isLangsungDiputar,
+            ));
+    _prosesMuatBerjalan = prosesIni;
+    return prosesIni;
+  }
+
+  Future<void> _muatLaguSekarangBerurutan(
+    int nomorPermintaanIni, {
+    required bool isLangsungDiputar,
+  }) async {
+    if (_isSudahDibuang || nomorPermintaanIni != _nomorPermintaanMuat) return;
+    Lagu? lagu = laguSekarang;
+    if (lagu == null) return;
 
     _isSedangMenyiapkanLagu = true;
     _pesanError = null;
@@ -255,11 +273,18 @@ class AudioProvider extends ChangeNotifier {
     try {
       AudioPlayer pemutar = _ambilPemutar();
       Duration posisiSaatMulaiMuat = _posisiSekarang;
+      // Hentikan sumber lama sebelum mengganti URL. Kalau dibiarkan bermain
+      // saat sumber baru sedang dimuat, suara lagu lama terus terdengar.
+      await pemutar.stop();
+      if (_isSudahDibuang || nomorPermintaanIni != _nomorPermintaanMuat) {
+        return;
+      }
+
       Duration? durasiAsli = await pemutar
           .setUrl(
             _ambilUrlAudio(lagu),
-            initialPosition: posisiSaatMulaiMuat,
             tag: _buatInfoNotifikasi(lagu),
+            initialPosition: posisiSaatMulaiMuat,
           )
           .timeout(batasWaktuMemuat);
       if (_isSudahDibuang || nomorPermintaanIni != _nomorPermintaanMuat) {
@@ -330,6 +355,13 @@ class AudioProvider extends ChangeNotifier {
     });
   }
 
+  bool isLaguSamaDenganSekarang(Lagu lagu) {
+    Lagu? laguDiPemutar = laguSekarang;
+    return laguDiPemutar != null &&
+        kunciUnikLagu(laguDiPemutar) == kunciUnikLagu(lagu) &&
+        laguDiPemutar.urlAudio == lagu.urlAudio;
+  }
+
   void mulaiAntrian(
     List<Lagu> daftarLagu, {
     int indexMulai = 0,
@@ -348,11 +380,15 @@ class AudioProvider extends ChangeNotifier {
     bool isBolehLangsungDiputar = isLangsungDiputar && mintaIzinPemutaran();
     int indexAman = indexMulai.clamp(0, daftarLagu.length - 1);
     Lagu laguYangDipilih = daftarLagu[indexAman];
-    Lagu? laguSebelumnya = laguSekarang;
-    bool isLaguYangSama =
-        laguSebelumnya != null &&
-        kunciUnikLagu(laguSebelumnya) == kunciUnikLagu(laguYangDipilih);
+    bool isLaguYangSama = isLaguSamaDenganSekarang(laguYangDipilih);
     bool isTadiSedangDiputar = _isLaguSedangDiputar || _isSedangMenyiapkanLagu;
+
+    if (!isLaguYangSama && isTadiSedangDiputar) {
+      // Matikan audio lama segera setelah pilihan berubah, bukan setelah URL
+      // lagu baru selesai dimuat.
+      _isLaguSedangDiputar = false;
+      _pemutar?.pause();
+    }
 
     if (isLaguYangSama && _laguYangSudahDimuat != null) {
       _laguYangSudahDimuat = laguYangDipilih;
