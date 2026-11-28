@@ -58,6 +58,10 @@ class HomeProvider extends ChangeNotifier {
   List<String> get genreFavorit => List.unmodifiable(_genreFavorit);
   bool get isSudahPilihGenre => _genreFavorit.isNotEmpty;
 
+  List<Lagu> laguDiGenre(String namaGenre) {
+    return List.unmodifiable(_laguPerGenre[namaGenre] ?? []);
+  }
+
   RiwayatPutar? get laguUntukDilanjutkan {
     if (_riwayatTerakhirDiputar.isEmpty) return null;
     return _riwayatTerakhirDiputar.first;

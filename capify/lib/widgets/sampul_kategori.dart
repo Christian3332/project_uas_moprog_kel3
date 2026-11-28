@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../data/lagu_per_kategori_dummy.dart';
 import '../models/lagu.dart';
 import '../utils/warna_capify.dart';
 
 const double ukuranSampulKategori = 68;
 
-String? ambilUrlSampulKategori(String namaKategori) {
-  List<Lagu> laguDiKategori = laguPerKategoriDummy[namaKategori] ?? [];
+String? ambilUrlSampulKategori(List<Lagu> laguDiKategori) {
   for (Lagu lagu in laguDiKategori) {
     String urlBersih = lagu.urlCover.trim();
     if (urlBersih.isNotEmpty) return urlBersih;

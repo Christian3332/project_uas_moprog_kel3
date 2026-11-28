@@ -1,47 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/lagu_per_kategori_dummy.dart';
 import '../models/kategori_musik.dart';
 import '../models/lagu.dart';
 import '../providers/audio_provider.dart';
+import '../providers/home_provider.dart';
 import '../utils/format_waktu.dart';
 import '../utils/kunci_lagu.dart';
 import '../utils/warna_capify.dart';
 
-class DetailKategoriScreen extends StatefulWidget {
+class DetailKategoriScreen extends StatelessWidget {
   final KategoriMusik kategori;
 
   const DetailKategoriScreen({super.key, required this.kategori});
 
-  @override
-  State<DetailKategoriScreen> createState() => _DetailKategoriScreenState();
-}
-
-class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
-  bool isLaguSedangDimuat = true;
-  List<Lagu> laguDiKategori = [];
-
-  @override
-  void initState() {
-    super.initState();
-    muatLaguKategori();
-  }
-
-  Future<void> muatLaguKategori() async {
-    setState(() => isLaguSedangDimuat = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-
-    List<Lagu>? laguDariData = laguPerKategoriDummy[widget.kategori.nama];
-
-    setState(() {
-      laguDiKategori = laguDariData == null ? [] : List.of(laguDariData);
-      isLaguSedangDimuat = false;
-    });
-  }
-
-  String ringkasanIsiKategori() {
+  String ringkasanIsiKategori(List<Lagu> laguDiKategori) {
     if (laguDiKategori.isEmpty) return 'Belum ada lagu';
 
     Duration totalDurasi = laguDiKategori.fold(
@@ -56,19 +29,24 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
     return '${laguDiKategori.length} lagu • $teksDurasi';
   }
 
-  void putarLagu(int urutan) {
+  void putarLagu(BuildContext context, List<Lagu> laguDiKategori, int urutan) {
     AudioProvider audio = context.read<AudioProvider>();
     if (!audio.mintaIzinPemutaran()) return;
 
     audio.mulaiAntrian(
       laguDiKategori,
       indexMulai: urutan,
-      namaAntrian: 'Kategori ${widget.kategori.nama}',
+      namaAntrian: 'Kategori ${kategori.nama}',
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    HomeProvider beranda = context.watch<HomeProvider>();
+    List<Lagu> laguDiKategori = beranda.laguDiGenre(kategori.nama);
+    bool isLaguSedangDimuat =
+        beranda.isSedangMemuat && !beranda.isSudahPernahDimuat;
+
     String? kunciLaguAktif = context.select<AudioProvider, String?>((audio) {
       Lagu? laguDiPemutar = audio.laguSekarang;
       return laguDiPemutar == null ? null : kunciUnikLagu(laguDiPemutar);
@@ -79,12 +57,12 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: widget.kategori.warnaKartu,
+        backgroundColor: kategori.warnaKartu,
         foregroundColor: WarnaCapify.putih,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
-          widget.kategori.nama,
+          kategori.nama,
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
@@ -95,7 +73,7 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
           : ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
-                headerKategori(),
+                headerKategori(laguDiKategori),
                 if (laguDiKategori.isEmpty)
                   pesanKategoriKosong()
                 else
@@ -110,21 +88,22 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
                           isAudioSedangDiputar &&
                           kunciLaguAktif ==
                               kunciUnikLagu(laguDiKategori[urutan]),
-                      onDitekan: () => putarLagu(urutan),
+                      onDitekan: () =>
+                          putarLagu(context, laguDiKategori, urutan),
                     ),
               ],
             ),
     );
   }
 
-  Widget headerKategori() {
+  Widget headerKategori(List<Lagu> laguDiKategori) {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [widget.kategori.warnaKartu, WarnaCapify.coklatGelap],
+          colors: [kategori.warnaKartu, WarnaCapify.coklatGelap],
         ),
       ),
       child: Row(
@@ -136,11 +115,7 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
               color: WarnaCapify.coklatGelap.withValues(alpha: 0.4),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(
-              widget.kategori.ikon,
-              size: 44,
-              color: WarnaCapify.krem,
-            ),
+            child: Icon(kategori.ikon, size: 44, color: WarnaCapify.krem),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -148,7 +123,7 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.kategori.nama,
+                  kategori.nama,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -159,7 +134,7 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  ringkasanIsiKategori(),
+                  ringkasanIsiKategori(laguDiKategori),
                   style: const TextStyle(
                     color: WarnaCapify.krem,
                     fontWeight: FontWeight.w300,
@@ -195,7 +170,7 @@ class _DetailKategoriScreenState extends State<DetailKategoriScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Lagu ${widget.kategori.nama} akan muncul di sini nanti',
+            'Lagu ${kategori.nama} akan muncul di sini nanti',
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: WarnaCapify.krem,
