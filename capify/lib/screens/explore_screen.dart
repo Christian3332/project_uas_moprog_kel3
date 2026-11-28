@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../data/kategori_dummy.dart';
-import '../data/lagu_per_kategori_dummy.dart';
 import '../models/kategori_musik.dart';
+import '../models/lagu.dart';
+import '../providers/home_provider.dart';
 import '../utils/warna_capify.dart';
 import '../widgets/sampul_kategori.dart';
 import 'detail_kategori_screen.dart';
@@ -21,7 +23,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String jenisDipilih = jenisSemua;
 
   List<KategoriMusik> semuaKategori = [];
-  Map<String, String?> urlSampulPerKategori = {};
   final Set<String> sampulYangSudahDisiapkan = {};
 
   List<String> get daftarJenis {
@@ -35,12 +36,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     return jenisDipilih != jenisSemua || isHanyaYangAdaLagu;
   }
 
-  List<KategoriMusik> get kategoriTampil {
+  List<KategoriMusik> kategoriTampil(HomeProvider beranda) {
     return semuaKategori.where((kategori) {
       bool jenisnyaCocok =
           jenisDipilih == jenisSemua || kategori.jenis == jenisDipilih;
       bool syaratLaguTerpenuhi =
-          !isHanyaYangAdaLagu || jumlahLaguDi(kategori) > 0;
+          !isHanyaYangAdaLagu || beranda.laguDiGenre(kategori.nama).isNotEmpty;
       return jenisnyaCocok && syaratLaguTerpenuhi;
     }).toList();
   }
@@ -57,30 +58,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
     siapkanSampulLebihAwal();
   }
 
-  int jumlahLaguDi(KategoriMusik kategori) {
-    return laguPerKategoriDummy[kategori.nama]?.length ?? 0;
-  }
-
   void isiDaftarKategori() {
     semuaKategori = List.of(daftarKategoriDummy);
-    urlSampulPerKategori = {
-      for (KategoriMusik kategori in semuaKategori)
-        kategori.nama: ambilUrlSampulKategori(kategori.nama),
-    };
     if (!daftarJenis.contains(jenisDipilih)) {
       jenisDipilih = jenisSemua;
     }
   }
 
   Future<void> muatUlangKategori() async {
+    await context.read<HomeProvider>().muatIsiBeranda(isPaksaMuatUlang: true);
+    if (!mounted) return;
+
     setState(isiDaftarKategori);
     siapkanSampulLebihAwal();
   }
 
   void siapkanSampulLebihAwal() {
     double rasioPikselLayar = MediaQuery.devicePixelRatioOf(context);
+    HomeProvider beranda = context.read<HomeProvider>();
 
-    for (String? urlSampul in urlSampulPerKategori.values) {
+    for (KategoriMusik kategori in semuaKategori) {
+      String? urlSampul = ambilUrlSampulKategori(
+        beranda.laguDiGenre(kategori.nama),
+      );
       if (urlSampul == null) continue;
       if (!sampulYangSudahDisiapkan.add(urlSampul)) continue;
 
@@ -235,8 +235,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget bangunIsiHalaman() {
-    List<KategoriMusik> daftarTampil = kategoriTampil;
+  Widget bangunIsiHalaman(HomeProvider beranda) {
+    List<KategoriMusik> daftarTampil = kategoriTampil(beranda);
 
     if (semuaKategori.isEmpty) {
       return tampilanKosong(
@@ -268,11 +268,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ),
       itemBuilder: (context, urutan) {
         KategoriMusik kategoriIni = daftarTampil[urutan];
+        List<Lagu> laguDiKategori = beranda.laguDiGenre(kategoriIni.nama);
         return KartuKategori(
           key: ValueKey(kategoriIni.nama),
           kategori: kategoriIni,
-          jumlahLagu: jumlahLaguDi(kategoriIni),
-          urlSampul: urlSampulPerKategori[kategoriIni.nama],
+          jumlahLagu: laguDiKategori.length,
+          urlSampul: ambilUrlSampulKategori(laguDiKategori),
           onDitekan: () => bukaKategori(kategoriIni),
         );
       },
@@ -281,6 +282,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    HomeProvider beranda = context.watch<HomeProvider>();
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: WarnaCapify.coklatGelap,
@@ -327,7 +330,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 color: WarnaCapify.coklatGelap,
                 backgroundColor: WarnaCapify.krem,
                 onRefresh: muatUlangKategori,
-                child: bangunIsiHalaman(),
+                child: bangunIsiHalaman(beranda),
               ),
             ),
           ],

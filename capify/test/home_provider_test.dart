@@ -154,6 +154,16 @@ void main() {
     homeTercatat.dispose();
   });
 
+  test('Lagu album diambil dari penyanyi yang sama di katalog', () async {
+    await home.muatIsiBeranda();
+
+    expect(
+      judulLagu(home.laguDariPenyanyi('charlie puth')),
+      containsAll(['One Call Away', 'Attention']),
+    );
+    expect(home.laguDariPenyanyi('Penyanyi Asing'), isEmpty);
+  });
+
   test('Muat ulang tidak menghapus lagu yang baru dicatat', () async {
     await home.muatIsiBeranda();
     Lagu laguBaru = home.laguBelumPernahDidengar.first;

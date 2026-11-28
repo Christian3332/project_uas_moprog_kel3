@@ -1,33 +1,16 @@
 import '../models/album.dart';
+import '../models/feed_beranda.dart';
 import '../models/lagu.dart';
+import '../services/feed_service.dart';
 import 'album_dummy.dart';
-import 'lagu_dummy.dart';
-import 'lagu_per_kategori_dummy.dart';
 
-List<Lagu> kumpulkanSemuaLaguDummy() {
-  List<Lagu> semuaLagu = [];
-  Set<String> laguYangSudahMasuk = {};
-
-  List<Lagu> laguMentah = [
-    ...daftarLaguDummy,
-    for (List<Lagu> laguSatuKategori in laguPerKategoriDummy.values)
-      ...laguSatuKategori,
+List<Lagu> kumpulkanLaguKatalog() {
+  FeedBeranda katalogContoh = FeedService.ubahJsonKeFeed(
+    FeedService.responsServerDummy,
+  );
+  return [
+    for (List<Lagu> isiGenre in katalogContoh.laguPerGenre.values) ...isiGenre,
   ];
-
-  for (Lagu lagu in laguMentah) {
-    String tandaLagu = '${lagu.judul}|${lagu.penyanyi}'.toLowerCase();
-    if (laguYangSudahMasuk.add(tandaLagu)) {
-      semuaLagu.add(lagu);
-    }
-  }
-  return semuaLagu;
-}
-
-List<Lagu> ambilLaguDariAlbum(Album album) {
-  String penyanyiAlbum = album.penyanyi.toLowerCase();
-  return kumpulkanSemuaLaguDummy()
-      .where((lagu) => lagu.penyanyi.toLowerCase() == penyanyiAlbum)
-      .toList();
 }
 
 Album? cariAlbumDariLagu(Lagu lagu) {
@@ -44,7 +27,7 @@ Album? cariAlbumDariLagu(Lagu lagu) {
 }
 
 List<String> susunSaranPenyanyiDummy({int batasSaran = 8}) {
-  return kumpulkanSemuaLaguDummy()
+  return kumpulkanLaguKatalog()
       .map((lagu) => lagu.penyanyi)
       .toSet()
       .take(batasSaran)
@@ -53,7 +36,7 @@ List<String> susunSaranPenyanyiDummy({int batasSaran = 8}) {
 
 List<String> susunKamusSaranDummy() {
   return {
-    for (Lagu lagu in kumpulkanSemuaLaguDummy()) ...[lagu.judul, lagu.penyanyi],
+    for (Lagu lagu in kumpulkanLaguKatalog()) ...[lagu.judul, lagu.penyanyi],
     for (Album album in daftarAlbumTersimpanDummy) album.judul,
   }.toList();
 }

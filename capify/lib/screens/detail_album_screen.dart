@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../data/katalog_pencarian_dummy.dart';
 import '../models/album.dart';
 import '../models/lagu.dart';
 import '../providers/audio_provider.dart';
+import '../providers/home_provider.dart';
 import '../providers/playlist_provider.dart';
 import '../utils/kunci_lagu.dart';
 import '../utils/warna_capify.dart';
@@ -26,7 +26,9 @@ class _DetailAlbumScreenState extends State<DetailAlbumScreen> {
   @override
   void initState() {
     super.initState();
-    laguDiAlbum = ambilLaguDariAlbum(widget.album);
+    laguDiAlbum = context.read<HomeProvider>().laguDariPenyanyi(
+      widget.album.penyanyi,
+    );
   }
 
   void tampilkanPesanSingkat(String pesan) {

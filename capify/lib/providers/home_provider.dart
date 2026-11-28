@@ -58,6 +58,26 @@ class HomeProvider extends ChangeNotifier {
   List<String> get genreFavorit => List.unmodifiable(_genreFavorit);
   bool get isSudahPilihGenre => _genreFavorit.isNotEmpty;
 
+  List<Lagu> laguDiGenre(String namaGenre) {
+    return List.unmodifiable(_laguPerGenre[namaGenre] ?? []);
+  }
+
+  List<Lagu> laguDariPenyanyi(String namaPenyanyi) {
+    String penyanyiDicari = namaPenyanyi.toLowerCase();
+    List<Lagu> hasilLagu = [];
+    Set<String> laguYangSudahMasuk = {};
+
+    for (List<Lagu> isiGenre in _laguPerGenre.values) {
+      for (Lagu lagu in isiGenre) {
+        bool isPenyanyiSama = lagu.penyanyi.toLowerCase() == penyanyiDicari;
+        if (isPenyanyiSama && laguYangSudahMasuk.add(kunciUnikLagu(lagu))) {
+          hasilLagu.add(lagu);
+        }
+      }
+    }
+    return hasilLagu;
+  }
+
   RiwayatPutar? get laguUntukDilanjutkan {
     if (_riwayatTerakhirDiputar.isEmpty) return null;
     return _riwayatTerakhirDiputar.first;

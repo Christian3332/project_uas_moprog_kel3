@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:capify/screens/explore_screen.dart';
+import 'pembuka_jelajah.dart';
 
 void main() {
   testWidgets('Filter jenis hanya menampilkan kategori yang sesuai', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: ExploreScreen()));
+    await bukaJelajah(tester);
     expect(find.text('Pop'), findsOneWidget);
 
     await tester.tap(find.text('Suasana'));
@@ -20,7 +20,7 @@ void main() {
   });
 
   testWidgets('Filter digabung bisa kosong lalu direset', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: ExploreScreen()));
+    await bukaJelajah(tester);
 
     await tester.tap(find.text('Ada lagunya'));
     await tester.pump();

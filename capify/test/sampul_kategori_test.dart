@@ -1,18 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:capify/data/lagu_per_kategori_dummy.dart';
-import 'package:capify/screens/explore_screen.dart';
+import 'package:capify/models/lagu.dart';
 import 'package:capify/widgets/sampul_kategori.dart';
 
+import 'pembuka_jelajah.dart';
+
 void main() {
-  test('Sampul kategori diambil dari cover lagu pertama', () {
-    expect(
-      ambilUrlSampulKategori('Pop'),
-      laguPerKategoriDummy['Pop']!.first.urlCover,
+  test('Sampul kategori diambil dari lagu pertama yang punya cover', () {
+    const Lagu laguTanpaCover = Lagu(
+      judul: 'Lagu A',
+      penyanyi: 'Penyanyi A',
+      urlCover: '',
+      durasi: Duration(minutes: 3),
     );
-    expect(ambilUrlSampulKategori('Podcast'), isNull);
-    expect(ambilUrlSampulKategori('Kategori Asal'), isNull);
+    const Lagu laguDenganCover = Lagu(
+      judul: 'Lagu B',
+      penyanyi: 'Penyanyi B',
+      urlCover: 'https://contoh.capify.id/sampul-b.jpg',
+      durasi: Duration(minutes: 2),
+    );
+
+    expect(
+      ambilUrlSampulKategori([laguTanpaCover, laguDenganCover]),
+      'https://contoh.capify.id/sampul-b.jpg',
+    );
+    expect(ambilUrlSampulKategori([]), isNull);
   });
 
   testWidgets('Kategori tanpa lagu cukup menampilkan ikon', (tester) async {
@@ -57,8 +70,7 @@ void main() {
   testWidgets(
     'Grid explore memakai gambar kecil untuk kategori yang ada lagunya',
     (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ExploreScreen()));
-      await tester.pump();
+      await bukaJelajah(tester);
 
       Finder gambarDiKartuPop = find.descendant(
         of: find.byKey(const ValueKey('Pop')),
