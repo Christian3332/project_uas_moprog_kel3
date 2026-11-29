@@ -6,6 +6,7 @@ import '../models/riwayat_putar.dart';
 import '../utils/gaya_teks_beranda.dart';
 import '../utils/warna_capify.dart';
 import 'cover_album.dart';
+import 'logo_capify.dart';
 
 class LingkaranMuatKecil extends StatelessWidget {
   final double ukuran;
@@ -45,15 +46,23 @@ class SapaanBeranda extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(sapaanSesuaiJam(), style: GayaTeksBeranda.sapaanWaktu),
-        Text(
-          namaPengguna,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GayaTeksBeranda.namaPengguna,
+        const LogoCapify(ukuranMobile: 40, ukuranDesktop: 48),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(sapaanSesuaiJam(), style: GayaTeksBeranda.sapaanWaktu),
+              Text(
+                namaPengguna,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GayaTeksBeranda.namaPengguna,
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../utils/warna_capify.dart';
+import 'logo_capify.dart';
 
 const Color warnaPeringatan = Color(0xFFFF8A80);
 
@@ -45,20 +46,7 @@ class HeaderAuth extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: WarnaCapify.krem,
-            shape: BoxShape.circle,
-            border: Border.all(color: WarnaCapify.coklatTua, width: 3),
-          ),
-          child: const Icon(
-            Icons.headphones_rounded,
-            size: 44,
-            color: WarnaCapify.coklatGelap,
-          ),
-        ),
+        const LogoCapify(ukuranMobile: 96, ukuranDesktop: 120),
         const SizedBox(height: 20),
         Text(
           judul,

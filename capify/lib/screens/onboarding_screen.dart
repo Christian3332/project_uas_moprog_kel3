@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/warna_capify.dart';
+import '../widgets/logo_capify.dart';
 import 'login_screen.dart';
 import 'preferensi_genre_screen.dart';
 
@@ -115,6 +116,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 padding: const EdgeInsets.fromLTRB(24, 8, 12, 0),
                 child: Row(
                   children: [
+                    const LogoCapify(ukuranMobile: 36, ukuranDesktop: 48),
+                    const SizedBox(width: 10),
                     const Expanded(
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
