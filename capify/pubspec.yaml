@@ -24,9 +24,19 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
 
   assets:
     - assets/images/logo_capify.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  min_sdk_android: 21
+  image_path: "assets/images/logo_capify.png"
+  adaptive_icon_background: "#E1DCC9"
+  adaptive_icon_foreground: "assets/images/logo_capify.png"
+  adaptive_icon_foreground_inset: 16
