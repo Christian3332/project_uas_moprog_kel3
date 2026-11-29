@@ -46,6 +46,16 @@ Kalau `lib/config/supabase_config.dart` masih kosong, Capify berjalan dengan dat
    `feed_beranda.sql`, `albums_pencarian.sql`, lalu `koleksi_pengguna.sql`.
 3. Isi `url` dan `publishableKey` di `lib/config/supabase_config.dart` dengan Project URL dan Publishable key milik project tersebut.
 
+### Akun & Login
+
+- Email dan password dicek dulu sebelum dikirim, dan pesan error muncul di bawah kolom yang salah.
+- Setelah 3 kali salah password, tombol **Masuk** dikunci selama 30 detik.
+- Saat daftar, nama hanya boleh berisi huruf (3–50 karakter) dan password minimal berkekuatan **Sedang**.
+- Pengguna yang belum login tetap bisa melihat-lihat, tapi harus masuk dulu untuk memutar lagu.
+- Halaman Profil dibuka dari tombol avatar di pojok kanan atas beranda.
+
+Kalau Supabase belum disambungkan, login bisa memakai akun contoh `capy@capify.id` dengan password `capy123`. Akun yang didaftarkan di mode ini akan hilang setiap aplikasi ditutup.
+
 ### Menjalankan Test
 
 ```bash
